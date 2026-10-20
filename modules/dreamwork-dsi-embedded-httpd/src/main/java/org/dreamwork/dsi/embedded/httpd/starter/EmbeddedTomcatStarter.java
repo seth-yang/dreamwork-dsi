@@ -10,6 +10,7 @@ import org.apache.catalina.LifecycleException;
 import org.apache.catalina.Wrapper;
 import org.apache.catalina.core.StandardContext;
 import org.apache.catalina.startup.Tomcat;
+import org.apache.tomcat.util.scan.StandardJarScanner;
 import org.dreamwork.dsi.embedded.httpd.annotation.AWebPackages;
 import org.dreamwork.dsi.embedded.httpd.support.BackendServlet;
 import org.dreamwork.dsi.embedded.httpd.support.WebComponentHelper;
@@ -204,6 +205,10 @@ public class EmbeddedTomcatStarter {
 
         final ClassLoader currentLoader = getClass ().getClassLoader ();
         webContext = (StandardContext) tomcat.addWebapp (contextPath, webapp.getCanonicalPath ());
+        var scanner = (StandardJarScanner) webContext.getJarScanner ();
+        if (scanner != null) {
+            scanner.setScanManifest (false);
+        }
 
         // 设置tomcat上下文的classloader为当前类的classloader，
         // 确保所有类能够在正确的作用域内被加载
