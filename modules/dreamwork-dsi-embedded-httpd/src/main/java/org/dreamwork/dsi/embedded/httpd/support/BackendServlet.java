@@ -542,6 +542,12 @@ public class BackendServlet extends HttpServlet {
         if (type == java.sql.Timestamp.class && StringUtil.isNotEmpty (expression)) {
             return new java.sql.Timestamp (toDate (expression).getTime ());
         }
+        if (type == java.time.LocalDate.class && StringUtil.isNotEmpty (expression)) {
+            return java.time.LocalDate.parse (expression.trim ());
+        }
+        if (type == java.time.LocalDateTime.class && StringUtil.isNotEmpty (expression)) {
+            return java.time.LocalDateTime.parse (expression.trim ());
+        }
         return StringUtil.isEmpty (expression) ? null : JsonHelper.fromJson (expression, type);
     }
 
