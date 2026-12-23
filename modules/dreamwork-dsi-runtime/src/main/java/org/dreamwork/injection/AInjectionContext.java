@@ -98,9 +98,9 @@ public @interface AInjectionContext {
     /**
      * 应用程序关闭端口. 任意一个从本地 {@code 127.0.0.1} 发出的，到达这个端口的请求都被视为请求应用程序关闭.
      * <ul>
-     *     <li>默认值{@code -1}代表着由系统来随机生成一个端口，并且记录在 {@code ${java.io.tmpdir}/.shutdown-port}文件中</li>
+     *     <li>默认值{@code -1}代表着由系统来随机生成一个端口，并且记录在 {@link org.dreamwork.injection.util.FileUtil#getTempDir()} 目录下的 {@code .shutdown-port} 文件中</li>
      *     <li>值 {@code 0} ~ 值 {@code 1024} 为无效值，意味着不监听应用关闭请求</li>
-     *     <li>任意 &gt; 1024 的值，系统将监听这个端口，并记录在 {@code ${java.io.tmpdir}/.shutdown-port} 文件中</li>
+     *     <li>任意 &gt; 1024 的值，系统将监听这个端口，并记录在 {@link org.dreamwork.injection.util.FileUtil#getTempDir()} 目录下的 {@code .shutdown-port} 文件中</li>
      * </ul>
      * @return 应用程序关闭的端口
      * @since 2.0.0

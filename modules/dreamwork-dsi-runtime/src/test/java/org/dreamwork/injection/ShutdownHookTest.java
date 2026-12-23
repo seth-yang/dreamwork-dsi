@@ -1,5 +1,6 @@
 package org.dreamwork.injection;
 
+import org.dreamwork.injection.util.FileUtil;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,12 +36,18 @@ class ShutdownHookTest {
 
     @Test
     void shutdown_withoutPortFile_doesNothing (@TempDir Path tempDir) throws Exception {
-        String previous = System.getProperty ("java.io.tmpdir");
-        System.setProperty ("java.io.tmpdir", tempDir.toString ());
+        String previous = System.getProperty ("app.home");
+        System.setProperty ("app.home", tempDir.toString ());
+        FileUtil.resetCache ();
         try {
             assertDoesNotThrow (ShutdownHook::shutdown);
         } finally {
-            System.setProperty ("java.io.tmpdir", previous);
+            if (previous == null) {
+                System.clearProperty ("app.home");
+            } else {
+                System.setProperty ("app.home", previous);
+            }
+            FileUtil.resetCache ();
         }
     }
 }

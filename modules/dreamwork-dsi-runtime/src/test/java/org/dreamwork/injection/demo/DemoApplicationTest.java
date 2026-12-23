@@ -4,6 +4,9 @@ import org.dreamwork.config.IConfiguration;
 import org.dreamwork.injection.AInjectionContext;
 import org.dreamwork.injection.IObjectContext;
 import org.dreamwork.injection.ObjectContextFactory;
+import org.dreamwork.injection.util.FileUtil;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.lang.annotation.Annotation;
@@ -18,6 +21,21 @@ import static org.junit.jupiter.api.Assertions.*;
  * 端到端测试：从一个 {@link AInjectionContext} 标注的类启动整个托管容器。
  */
 class DemoApplicationTest {
+    private String previousTmpdir;
+
+    @BeforeEach
+    void setUp () {
+        previousTmpdir = System.getProperty ("java.io.tmpdir");
+    }
+
+    @AfterEach
+    void tearDown () {
+        if (previousTmpdir == null) {
+            System.clearProperty ("java.io.tmpdir");
+        } else {
+            System.setProperty ("java.io.tmpdir", previousTmpdir);
+        }
+    }
 
     @Test
     void startApplicationFromAnnotatedClass () throws Throwable {
@@ -31,6 +49,8 @@ class DemoApplicationTest {
         assertNotNull (context);
 
         try {
+            // 使用 dsi 后，java.io.tmpdir 统一指向 FileUtil.getTempDir ()
+            assertEquals (FileUtil.getTempDir (), System.getProperty ("java.io.tmpdir"));
             // 扫描器自动注册了 global-config / LazyScanner / 注解本身
             assertInstanceOf (IConfiguration.class, context.getBean ("global-config"));
             assertNotNull (context.getBean ("lazyScanner"));

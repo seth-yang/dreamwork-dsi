@@ -2,6 +2,8 @@ package org.dreamwork.dsi.embedded.httpd.support.upload;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.Part;
+import org.dreamwork.injection.util.FileUtil;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -28,12 +30,26 @@ class FileUploaderTest {
     Path tempDir;
 
     private FileUploader uploader;
+    private String previousAppHome;
 
     @BeforeEach
     void setUp () {
+        previousAppHome = System.getProperty ("app.home");
+        System.setProperty ("app.home", tempDir.toString ());
+        FileUtil.resetCache ();
         uploader = new FileUploader ();
         // basedir 是 public 字段，测试中直接指向临时目录
         uploader.basedir = tempDir.toString ();
+    }
+
+    @AfterEach
+    void tearDown () {
+        if (previousAppHome == null) {
+            System.clearProperty ("app.home");
+        } else {
+            System.setProperty ("app.home", previousAppHome);
+        }
+        FileUtil.resetCache ();
     }
 
     // ------------------------------------------------------
@@ -106,7 +122,7 @@ class FileUploaderTest {
 
         String result = uploader.saveTemporaryFile (part);
 
-        // 写出目标应位于系统临时目录的 uploaded 子目录下（不同平台上 tmpdir 的
+        // 写出目标应位于应用临时目录的 uploaded 子目录下（不同平台上 tmpdir 的
         // canonical 路径可能有差异，这里只断言文件名与相对前缀）
         assertTrue (result.contains ("uploaded"));
         assertTrue (result.endsWith (filename));
@@ -138,7 +154,7 @@ class FileUploaderTest {
     @Test
     void moveRelocatesTemporaryFileToBasedir () throws Exception {
         String sourceName = "src-" + UUID.randomUUID () + ".txt";
-        Path uploadedDir = Paths.get (System.getProperty ("java.io.tmpdir"), "uploaded");
+        Path uploadedDir = Paths.get (FileUtil.getTempDir (), "uploaded");
         Files.createDirectories (uploadedDir);
         Path source = uploadedDir.resolve (sourceName);
         Files.writeString (source, "hello");
@@ -155,7 +171,7 @@ class FileUploaderTest {
         // 说明：当前实现里 checkTarget(target) 的改名结果并未被使用，
         // Files.move 默认不覆盖已存在的目标，因此这里会抛出 FileAlreadyExistsException
         String sourceName = "src-" + UUID.randomUUID () + ".txt";
-        Path uploadedDir = Paths.get (System.getProperty ("java.io.tmpdir"), "uploaded");
+        Path uploadedDir = Paths.get (FileUtil.getTempDir (), "uploaded");
         Files.createDirectories (uploadedDir);
         Path source = uploadedDir.resolve (sourceName);
         Files.writeString (source, "new");

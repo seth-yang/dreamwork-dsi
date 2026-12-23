@@ -1,5 +1,6 @@
 package org.dreamwork.injection;
 
+import org.dreamwork.injection.util.FileUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -22,7 +23,7 @@ public class ShutdownHook extends Thread {
     private ShutdownHook (int port) throws IOException {
         server = new ServerSocket (port, -1, InetAddress.getByName ("127.0.0.1"));  // 仅监听本地
         server.setSoTimeout (500);
-        var temp = System.getProperty ("java.io.tmpdir");
+        var temp = FileUtil.getTempDir ();
         var target = Paths.get (temp, ".shutdown-port");
         Files.write (target, String.valueOf (port).getBytes ());
     }
@@ -84,13 +85,13 @@ public class ShutdownHook extends Thread {
     }
 
     public static void shutdown () throws IOException {
-        var temp = System.getProperty ("java.io.tmpdir");
+        var temp = FileUtil.getTempDir ();
         var target = Paths.get (temp, ".shutdown-port");
         if (Files.exists (target)) {
             byte[] buff = Files.readAllBytes (target);
             String s_port = new String (buff);
             int port = Integer.parseInt (s_port);
-            try (Socket socket = new Socket (InetAddress.getLocalHost (), port)) {
+            try (Socket socket = new Socket ("127.0.0.1", port)) {
                 socket.getOutputStream ().write ("Good Bye!".getBytes ());
             }
         }

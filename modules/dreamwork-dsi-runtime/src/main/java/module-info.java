@@ -1,5 +1,6 @@
 module org.dreamwork.dsi.runtime {
     exports org.dreamwork.injection;
+    exports org.dreamwork.injection.util;
 //    exports org.dreamwork.injection.impl;
 
     requires dreamwork.base;
@@ -7,4 +8,5 @@ module org.dreamwork.dsi.runtime {
     requires java.management;
     requires jakarta.annotation;
     requires com.fasterxml.jackson.databind;
+    requires java.desktop;
 }

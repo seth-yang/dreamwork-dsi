@@ -5,6 +5,7 @@ import org.dreamwork.cli.ArgumentParser;
 import org.dreamwork.config.IConfiguration;
 import org.dreamwork.config.PropertyConfiguration;
 import org.dreamwork.injection.*;
+import org.dreamwork.injection.util.FileUtil;
 import org.dreamwork.misc.AlgorithmUtil;
 import org.dreamwork.util.*;
 import org.slf4j.Logger;
@@ -119,6 +120,10 @@ public class SimpleObjectContextFactory {
     }
 
     private IObjectContext createObjectContext (String... args) throws Exception {
+        // 统一 JVM 临时目录到 ${app.home}/tmp，避免 "." / user.dir / user.home /
+        // java.io.tmpdir 漂移导致各组件取到不一致的临时目录；须在任何组件初始化前设置
+        System.setProperty ("java.io.tmpdir", FileUtil.getTempDir ());
+
         var loader = type.getClassLoader ();
 
         // 解析和处理配置/参数
@@ -670,7 +675,7 @@ public class SimpleObjectContextFactory {
             props.setProperty (".level", level);
         }
 
-        String tmpDir = System.getProperty ("java.io.tmpdir");
+        String tmpDir = FileUtil.getTempDir ();
         String uuid   = StringUtil.uuid ();
         File file = new File (tmpDir, "jdk-logging-" + uuid + ".properties");
         try (OutputStream out = Files.newOutputStream (file.toPath ())) {

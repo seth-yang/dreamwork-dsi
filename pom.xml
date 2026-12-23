@@ -6,7 +6,7 @@
 
     <groupId>io.github.seth-yang</groupId>
     <artifactId>dreamwork-dsi-parent</artifactId>
-    <version>3.0.1</version>
+    <version>3.0.2</version>
     <packaging>pom</packaging>
     <name>dreamwork-dsi-parent</name>
     <modules>
@@ -55,7 +55,7 @@
     <properties>
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <dsi.version>3.0.1</dsi.version>
+        <dsi.version>3.0.2</dsi.version>
         <junit.version>5.10.2</junit.version>
         <mockito.version>5.11.0</mockito.version>
         <surefire.version>3.2.5</surefire.version>
@@ -98,13 +98,16 @@
                         这里统一以 classpath 方式运行测试，模块描述符仅在编译主源码时生效。
                     -->
                     <useModulePath>false</useModulePath>
-                    <argLine>-Dfile.encoding=UTF-8</argLine>
+<!--                    <argLine>-Dfile.encoding=UTF-8</argLine>-->
+                    <systemPropertyVariables>
+                        <file.encoding>UTF-8</file.encoding>
+                    </systemPropertyVariables>
                 </configuration>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-source-plugin</artifactId>
-                <version>3.0.1</version>
+                <version>3.3.1</version>
                 <executions>
                     <execution>
                         <id>attach-sources</id>

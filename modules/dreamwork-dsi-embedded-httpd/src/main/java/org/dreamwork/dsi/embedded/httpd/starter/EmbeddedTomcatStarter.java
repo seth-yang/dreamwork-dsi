@@ -10,6 +10,7 @@ import org.apache.catalina.LifecycleException;
 import org.apache.catalina.Wrapper;
 import org.apache.catalina.core.StandardContext;
 import org.apache.catalina.startup.Tomcat;
+import org.apache.catalina.valves.rewrite.RewriteValve;
 import org.apache.tomcat.util.scan.StandardJarScanner;
 import org.dreamwork.dsi.embedded.httpd.annotation.AWebPackages;
 import org.dreamwork.dsi.embedded.httpd.support.BackendServlet;
@@ -20,6 +21,7 @@ import org.dreamwork.injection.AConfigured;
 import org.dreamwork.injection.AInjectionContext;
 import org.dreamwork.injection.IObjectContext;
 import org.dreamwork.injection.ScannerHelper;
+import org.dreamwork.injection.util.FileUtil;
 import org.dreamwork.util.CollectionCreator;
 import org.dreamwork.util.StringUtil;
 import org.slf4j.Logger;
@@ -155,12 +157,14 @@ public class EmbeddedTomcatStarter {
             logger.trace ("            host = {}", host);
         }
 
-        var base = new File ("../.embedded-httpd");
+        String tmpdir = FileUtil.getTempDir ();
+
+        var base = new File (tmpdir, ".embedded-httpd");
         if (!base.exists () && !base.mkdirs ()) {
             throw new IOException ("cannot create base dir: " + base.getCanonicalPath ());
         }
 
-        var serverRoot = new File (base, "webapps");
+        var serverRoot = new File (tmpdir, "webapps");
         if (!serverRoot.exists () && !serverRoot.mkdirs ()) {
             throw new IOException ("cannot create webapps dir: " + serverRoot.getCanonicalPath ());
         }
@@ -170,13 +174,13 @@ public class EmbeddedTomcatStarter {
             throw new IOException ("cannot create root dir: " + root.getCanonicalPath ());
         }
 
-        var tmp = new File (base, "tmp");
-        if (!tmp.exists () && !tmp.mkdirs ()) {
-            throw new IOException ("cannot create tmp dir: " + tmp.getCanonicalPath ());
-        }
-        System.setProperty ("java.io.tmpdir", tmp.getCanonicalPath ());
         if (StringUtil.isEmpty (multipartLocation)) {
-            multipartLocation = tmp.getCanonicalPath ();
+            // 构建内置默认的 multipart-location
+            File dir = new File (tmpdir, "multipart");
+            if (!dir.exists () && !dir.mkdirs ()) {
+                throw new IOException ("cannot create multipart dir: " + dir.getCanonicalPath ());
+            }
+            multipartLocation = dir.getCanonicalPath ();
         }
 
         // 扫描 websocket 组件
@@ -197,7 +201,7 @@ public class EmbeddedTomcatStarter {
 
         File webapp = new File (docBase);
         if (!webapp.exists ()) {
-            webapp = new File (tmp, ".embedded-httpd");
+            webapp = new File (serverRoot, contextPath);
             if (!webapp.exists () && !webapp.mkdirs ()) {
                 throw new IOException ("cannot find webapp: " + webapp.getCanonicalPath ());
             }
@@ -205,6 +209,10 @@ public class EmbeddedTomcatStarter {
 
         final ClassLoader currentLoader = getClass ().getClassLoader ();
         webContext = (StandardContext) tomcat.addWebapp (contextPath, webapp.getCanonicalPath ());
+
+        RewriteValve valve = new RewriteValve ();
+        webContext.getPipeline ().addValve (valve);
+
         var scanner = (StandardJarScanner) webContext.getJarScanner ();
         if (scanner != null) {
             scanner.setScanManifest (false);
@@ -245,6 +253,18 @@ public class EmbeddedTomcatStarter {
             leading = "/*";
         }
         w.addMapping (mapping + leading);
+
+        // patch rewrite
+        // Tomcat RewriteValve 使用 Matcher.matches() 做整串匹配，条件正则须能匹配完整 URI
+        final String PATTERN = """
+        RewriteCond %{REQUEST_URI} !^#prefix#(/.*)?$
+        RewriteCond %{REQUEST_URI} !^.*\\.[a-zA-Z0-9]+$
+        RewriteRule ^.*$ /index.html [L]
+        """;
+        String apiPrefix = mapping.endsWith ("/") ? mapping.substring (0, mapping.length () - 1) : mapping;
+        String prefix = ("/".equals (contextPath) ? "" : contextPath) + apiPrefix;
+        String config = PATTERN.replace ("#prefix#", prefix);
+        valve.setConfiguration (config);
 
         tomcat.start ();
         logger.info ("embedded tomcat started.");

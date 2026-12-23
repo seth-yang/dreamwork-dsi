@@ -6,6 +6,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.Part;
 import org.dreamwork.injection.AConfigured;
+import org.dreamwork.injection.util.FileUtil;
 import org.dreamwork.misc.MimeType;
 import org.dreamwork.misc.MimeTypeManager;
 import org.dreamwork.util.CollectionHelper;
@@ -26,7 +27,7 @@ import static org.dreamwork.util.StringUtil.isNotEmpty;
 @Resource
 public class FileUploader {
     private final Logger logger = LoggerFactory.getLogger (FileUploader.class);
-    private final File tmpdir = new File (System.getProperty ("java.io.tmpdir"));
+    private final File tmpdir = new File (FileUtil.getTempDir ());
 
     @AConfigured ("${embedded.httpd.uploader.base.dir}")
     public String basedir;
