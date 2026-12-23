@@ -3,7 +3,9 @@ package org.dreamwork.injection.logging;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.LoggerContext;
 import org.dreamwork.config.PropertyConfiguration;
+import org.dreamwork.injection.util.FileUtil;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -18,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * {@link Log4jAdapter} 的单元测试。
  *
- * <p>适配器会把配置文件写到 {@code ../.dreamwork-dsi-logging-service/log4j2.xml}，
+ * <p>适配器会把配置文件写到 {@code ${app.home}/tmp/.dreamwork-dsi-logging-service/log4j2.xml}，
  * 测试结束后会清理掉这个临时产物。</p>
  *
  * <p>日志文件不放在 {@code @TempDir} 下：log4j2 的 RollingFile appender 会一直持有
@@ -26,18 +28,33 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class Log4jAdapterTest {
     /** 与 Log4jAdapter 中生成配置文件的路径保持一致。 */
-    private static final Path SERVICE_DIR = Path.of ("..", ".dreamwork-dsi-logging-service");
+    private Path serviceDir;
+    private String previousAppHome;
+
+    @BeforeEach
+    void setUp () {
+        previousAppHome = System.getProperty ("app.home");
+        System.setProperty ("app.home", Path.of ("target", "log4j-adapter-test", "home").toAbsolutePath ().toString ());
+        FileUtil.resetCache ();
+        serviceDir = Path.of (FileUtil.getTempDir (), ".dreamwork-dsi-logging-service");
+    }
 
     @AfterEach
     void cleanUp () throws IOException {
-        Files.deleteIfExists (SERVICE_DIR.resolve ("log4j2.xml"));
-        if (Files.isDirectory (SERVICE_DIR)) {
-            try (Stream<Path> stream = Files.list (SERVICE_DIR)) {
+        Files.deleteIfExists (serviceDir.resolve ("log4j2.xml"));
+        if (Files.isDirectory (serviceDir)) {
+            try (Stream<Path> stream = Files.list (serviceDir)) {
                 if (stream.findAny ().isEmpty ()) {
-                    Files.deleteIfExists (SERVICE_DIR);
+                    Files.deleteIfExists (serviceDir);
                 }
             }
         }
+        if (previousAppHome == null) {
+            System.clearProperty ("app.home");
+        } else {
+            System.setProperty ("app.home", previousAppHome);
+        }
+        FileUtil.resetCache ();
     }
 
     @Test
@@ -59,7 +76,7 @@ class Log4jAdapterTest {
                 new PropertyConfiguration (props)
         );
 
-        Path xml = SERVICE_DIR.resolve ("log4j2.xml");
+        Path xml = serviceDir.resolve ("log4j2.xml");
         assertTrue (Files.isRegularFile (xml), "log4j2.xml should be generated at " + xml.toAbsolutePath ());
 
         String content = Files.readString (xml, StandardCharsets.UTF_8);
@@ -93,7 +110,7 @@ class Log4jAdapterTest {
                 new PropertyConfiguration (new Properties ())
         );
 
-        String content = Files.readString (SERVICE_DIR.resolve ("log4j2.xml"), StandardCharsets.UTF_8);
+        String content = Files.readString (serviceDir.resolve ("log4j2.xml"), StandardCharsets.UTF_8);
         assertTrue (content.contains ("<Property name=\"APP_NAME\">plain</Property>"), content);
         assertTrue (content.contains ("<Root level=\"debug\">"), content);
         // 未提供 logger.level.* 时不会生成额外的 Logger 节点
@@ -103,8 +120,8 @@ class Log4jAdapterTest {
     @Test
     void init_removesPreviouslyGeneratedFile () throws Exception {
         Path logDir = createLogDir ("stale");
-        Files.createDirectories (SERVICE_DIR);
-        Path xml = SERVICE_DIR.resolve ("log4j2.xml");
+        Files.createDirectories (serviceDir);
+        Path xml = serviceDir.resolve ("log4j2.xml");
         Files.writeString (xml, "<stale/>", StandardCharsets.UTF_8);
 
         new Log4jAdapter ().init (

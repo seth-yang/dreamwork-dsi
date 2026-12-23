@@ -5,6 +5,7 @@ import org.apache.logging.log4j.core.LoggerContext;
 import org.dreamwork.cli.ArgumentParser;
 import org.dreamwork.config.PropertyConfiguration;
 import org.dreamwork.injection.ILoggingService;
+import org.dreamwork.injection.util.FileUtil;
 import org.dreamwork.util.FileInfo;
 
 import java.io.IOException;
@@ -18,7 +19,7 @@ public class Log4jAdapter implements ILoggingService {
         var path = Paths.get (logFile);
         var parent = path.getParent ().toRealPath ().toAbsolutePath ().toString ();
 
-        var tmp = Paths.get ("..", ".dreamwork-dsi-logging-service");
+        var tmp = Paths.get (FileUtil.getTempDir (), ".dreamwork-dsi-logging-service");
         if (Files.notExists (tmp)) {
             Files.createDirectories (tmp);
         }
