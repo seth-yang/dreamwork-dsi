@@ -9,6 +9,7 @@ import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Locale;
 
 public class FileUtil {
     private static final Logger logger = LoggerFactory.getLogger (FileUtil.class);
@@ -65,13 +66,19 @@ public class FileUtil {
                         .toAbsolutePath ().normalize ();
                 // loc 形如 /opt/myapp/lib/subtitle-finder-1.0.0.jar
                 // 或 IDE 里的 /path/to/project/target/classes
-                Path dir = Files.isDirectory (loc) ? loc : loc.getParent ();
-                if (dir != null) {
-                    dir = dir.getParent ();
+                // 若来自构建工具的依赖缓存（如 IDEA 直接从 ~/.m2/repository 加载 jar），
+                // 往上两级并不是应用根，跳过以免把 tmp 写进本地仓库，交由后续的 ../ 回落
+                if (isDependencyCache (loc)) {
+                    logger.debug ("code source '{}' is inside a dependency cache, skip", loc);
+                } else {
+                    Path dir = Files.isDirectory (loc) ? loc : loc.getParent ();
                     if (dir != null) {
-                        String temp = tryCreateTempDir (dir);
-                        if (temp != null) {
-                            return temp;
+                        dir = dir.getParent ();
+                        if (dir != null) {
+                            String temp = tryCreateTempDir (dir);
+                            if (temp != null) {
+                                return temp;
+                            }
                         }
                     }
                 }
@@ -88,6 +95,25 @@ public class FileUtil {
 
         // 实在找不到，报错，终止程序
         throw new RuntimeException ("cannot find a writable tmp dir.");
+    }
+
+    /**
+     * 判断 codeSource 是否位于构建工具的依赖缓存中（Maven 的 ~/.m2/repository、
+     * Gradle 的 ~/.gradle/caches，或自定义的 <artifact>/<version>/<jar> 仓库布局）。
+     * 这类目录下 jar 往上两级不是应用根，不能作为 app.home 的回落依据。
+     */
+    static boolean isDependencyCache (Path loc) {
+        String path = loc.toAbsolutePath ().normalize ().toString ()
+                .replace ('\\', '/').toLowerCase (Locale.ROOT);
+        if (path.contains ("/.m2/") || path.contains ("/.gradle/")) {
+            return true;
+        }
+        // 通用 Maven 仓库布局：<...>/<artifact>/<version>/<name>-<version>.jar
+        Path jarDir = Files.isDirectory (loc) ? loc : loc.getParent ();
+        if (jarDir != null && jarDir.getFileName () != null) {
+            return jarDir.getFileName ().toString ().matches ("\\d+(\\.\\d+)+.*");
+        }
+        return false;
     }
 
     private static String tryCreateTempDir (Path root) {
